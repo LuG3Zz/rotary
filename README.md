@@ -293,26 +293,32 @@ sleep 1
 grim -o eDP-1 /tmp/rotary.png
 ```
 
-## Mango 示例（可选，不属于核心）
+## Mango 集成（可选，不属于核心）
 
-`examples/mango.toml` 把 `~/.config/mango/menu.conf` 中的条目组织成三个分类页（布局与窗口、系统、工具），每个动作调用 `~/.config/mango/scripts/menu.sh route '<code>'`。`menu.conf` 的 `sub:*` 与 `act:*` 路由仍需在 `menu.sh` 中增加一个 `route <code>` 子命令。
+`examples/mango.toml` 把 `~/.config/mango/menu.conf` 中的条目组织成三个分类页（布局与窗口、系统、工具），每个动作调用 `~/.config/mango/scripts/menu.sh route '<code>'`。仓库本身不直接修改用户的 Mango 配置，接入通过 chezmoi 完成：
 
-本仓库**没有修改**本机现有 `~/.config/mango/menu.sh` 或 `menu.conf`。如需接入，请在 chezmoi 源（`~/.local/share/chezmoi/dot_config/mango/scripts/menu.sh`）中把原 `case "$code" in ... esac` 抽成 `route()` 函数，并在脚本开头/结尾加：
+1. 构建并把 `rotary` 安装到 PATH，例如 `sudo pacman -S --needed gtk-layer-shell && cargo build --release && install -Dm755 target/release/rotary ~/.local/bin/rotary`。
+2. 把 `examples/mango.toml` 放进 chezmoi 源 `dot_config/rotary/mango.toml`（目标 `~/.config/rotary/mango.toml`）。
+3. 在 chezmoi 源 `dot_config/mango/scripts/executable_menu.sh` 中把原 `case "$code" in ... esac` 抽成 `route()` 函数。`route` 分支前要保留 `MANGO_INSTANCE_SIGNATURE` 的自动探测（`mmsg` 需要），并在 fuzzel 选择后调用 `route "$code"`：
 
 ```bash
+# 在 route() 定义前保留：
+[ -n "${MANGO_INSTANCE_SIGNATURE:-}" ] || export MANGO_INSTANCE_SIGNATURE="$(ls -t /run/user/$(id -u)/mango-*.sock | head -1)"
+
 route() {
-    case "$1" in
+    local code="${1:-}"
+    case "$code" in
         # 原来的 case 分支原样放入，例如：
         sub:monitor) exec bash ~/.config/mango/scripts/monitor-picker.sh ;;
         sub:scenes)  exec bash ~/.config/mango/scripts/session-scenes.sh menu ;;
         # ... 其余 sub: 与 act: 分支 ...
-        *) notify-send -a "mango" "总控台" "未知路由: $1" -t 2000 2>/dev/null ;;
+        *) notify-send -a "mango" "总控台" "未知路由: $code" -t 2000 2>/dev/null ;;
     esac
 }
 
 # 供 Rotary 调用：
 if [ "${1:-}" = "route" ]; then
-    [ $# -ge 2 ] || exit 2
+    [ $# -ge 2 ] || { echo "usage: menu.sh route <code>" >&2; exit 2; }
     route "$2"
     exit 0
 fi
@@ -321,7 +327,29 @@ fi
 route "$code"
 ```
 
-然后按现有 chezmoi 工作流应用（源文件 + `chezmoi apply --force` + `mango -p` + `mmsg dispatch reload_config`），再运行 `rotary check --config examples/mango.toml` 与 `rotary open --config examples/mango.toml`。这一步是可选的后续集成，Rotary 本身不依赖 Mango。
+4. 在 `dot_config/mango/bind.conf` 中把原总控台键位改成：
+
+```text
+bindn=SUPER,Grave,spawn_shell,$HOME/.local/bin/rotary open --config $HOME/.config/rotary/mango.toml
+```
+
+5. 在 `dot_config/mango/executable_autostart.sh` 中启动常驻 daemon。daemon 必须与键位使用同一份 `--config`，否则转发来的不同配置会被忽略（见“常驻与速度”）：
+
+```bash
+$HOME/.local/bin/rotary --daemon --config $HOME/.config/rotary/mango.toml >/dev/null 2>&1 &
+```
+
+6. 应用并验证：
+
+```bash
+chezmoi apply --force
+mango -p
+mmsg dispatch reload_config
+rotary check --config ~/.config/rotary/mango.toml
+rotary open --config ~/.config/rotary/mango.toml
+```
+
+按上述方式接入后，`SUPER+Grave` 的绑定命令会通过 daemon 唤起 Mango 的三个分类页；`menu.sh route 'act:dnd'` 等动作会复用原路由表。`menu.conf` 保持不变，仍可作为数据源和回退菜单；`menu.sh` 不带 `route` 参数时仍走原 fuzzel 界面。Rotary 核心不依赖 Mango。
 
 主题联动提示：Mango 当前主题颜色在 `~/.cache/mango/fz-primary.ini` 的 `[colors]` 中（如 `background`、`text`、`selection`、`selection-text`）；可写一个小脚本把对应颜色抄进 `theme.toml`，或直接配置 `general.cursor_command = "mmsg get cursorpos"` 与 `theme`。核心代码不读取该文件。
 
