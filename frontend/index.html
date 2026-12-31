@@ -10,13 +10,21 @@
     <div id="viewport">
       <div id="stage">
         <div id="wheel" class="wheel" aria-hidden="true">
-          <svg id="ring" class="ring" viewBox="0 0 640 640" aria-hidden="true"></svg>
-          <div id="labels" class="labels"></div>
+          <div id="page-layer" class="ring-layer page-layer">
+            <svg id="page-svg" class="ring" viewBox="0 0 640 640" aria-hidden="true"></svg>
+            <div id="page-labels" class="labels"></div>
+          </div>
+          <div id="sub-ring" class="ring-layer sub-ring">
+            <svg id="sub-svg" class="ring" viewBox="0 0 640 640" aria-hidden="true"></svg>
+            <div id="sub-labels" class="labels"></div>
+          </div>
           <div id="center" class="center">
-            <div id="center-icon" class="center-icon"></div>
-            <div id="center-label" class="center-label"></div>
-            <div id="center-desc" class="center-desc"></div>
-            <div id="center-hint" class="center-hint"></div>
+            <div id="center-content" class="center-content">
+              <div id="center-icon" class="center-icon"></div>
+              <div id="center-label" class="center-label"></div>
+              <div id="center-desc" class="center-desc"></div>
+              <div id="center-hint" class="center-hint"></div>
+            </div>
           </div>
           <div id="error-card" class="error-card">
             <div class="error-kicker">ROTARY</div>
@@ -31,4 +39,3 @@
     <script src="app.js"></script>
   </body>
 </html>
-
