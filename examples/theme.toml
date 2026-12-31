@@ -1,0 +1,11 @@
+# Optional theme_file loaded via general.theme_file. It overrides the inline
+# [theme] colors and can inject custom CSS variables through [css].
+
+background = "#100c1bd9"
+text = "#ebe1ffff"
+accent = "#5a54c9ff"
+
+[css]
+radius = "26px"
+label-opacity = "0.9"
+

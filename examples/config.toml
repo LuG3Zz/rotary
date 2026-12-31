@@ -1,0 +1,118 @@
+# Rotary example configuration.
+#
+# Every [[page]] is a sector on the first ring. Its [[page.item]] entries are
+# sectors on the second ring. Each item must have exactly one of
+# run / app / url.
+
+[general]
+window_size = 640
+timeout_ms = 3000
+position = "cursor"
+# On Linux Wayland a client cannot query the global pointer. Uncomment a
+# cursor command that prints {"x":..,"y":..,"monitor":".."} or "x,y";
+# without it Rotary falls back to the monitor center.
+# cursor_command = "mmsg get cursorpos"
+theme = "dark"
+# theme_file = "~/.config/rotary/theme.toml"
+
+[theme]
+background = "#100c1bc0"
+text = "#ebe1ffff"
+accent = "#434078ff"
+
+[[page]]
+id = "system"
+label = "系统"
+icon = "⚡"
+
+  [[page.item]]
+  id = "sleep"
+  label = "立即熄屏"
+  icon = "🌙"
+  run = "loginctl lock-session"
+
+  [[page.item]]
+  id = "music"
+  label = "音乐"
+  icon = "🎵"
+  app = "splayer-next"
+
+  [[page.item]]
+  id = "files"
+  label = "文件"
+  icon = "📁"
+  run = "xdg-open ~/.config/rotary"
+  description = "打开当前配置目录"
+
+[[page]]
+id = "tools"
+label = "工具"
+icon = "🧰"
+
+  [[page.item]]
+  id = "shot"
+  label = "截图"
+  icon = "📸"
+  run = "grim -g \"$(slurp)\" \"$HOME/Pictures/$(date +%s).png\""
+  description = "框选屏幕区域保存到 ~/Pictures"
+
+  [[page.item]]
+  id = "notify"
+  label = "测试通知"
+  icon = "🔔"
+  run = "notify-send -a Rotary 'Rotary' '动作已执行'"
+
+  [[page.item]]
+  id = "touch-test"
+  label = "测试命令"
+  icon = "🧪"
+  run = "touch /tmp/rotary-test"
+  description = "写入 /tmp/rotary-test，用于验证 run"
+
+  [[page.item]]
+  id = "shell"
+  label = "终端"
+  icon = "💻"
+  app = "alacritty"
+
+[[page]]
+id = "web"
+label = "网络"
+icon = "🌐"
+
+  [[page.item]]
+  id = "docs"
+  label = "示例文档"
+  icon = "📘"
+  url = "https://example.com"
+  description = "用默认浏览器打开"
+
+  [[page.item]]
+  id = "github"
+  label = "GitHub"
+  icon = "🐙"
+  url = "https://github.com"
+
+  [[page.item]]
+  id = "search"
+  label = "搜索"
+  icon = "🔎"
+  url = "https://duckduckgo.com"
+
+[[page]]
+id = "media"
+label = "媒体"
+icon = "🎵"
+
+  [[page.item]]
+  id = "mute"
+  label = "静音切换"
+  icon = "🔇"
+  run = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+
+  [[page.item]]
+  id = "calendar"
+  label = "Anki"
+  icon = "🎴"
+  app = "anki"
+  description = "打开 Anki 复习"

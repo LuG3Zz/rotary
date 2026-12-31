@@ -1,0 +1,16 @@
+[workspace]
+members = ["src-tauri"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["brownlu"]
+repository = "https://github.com/LuG3Zz/rotary"
+
+[profile.release]
+lto = "thin"
+strip = true
+codegen-units = 1
+

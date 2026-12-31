@@ -1,0 +1,143 @@
+# Optional adapter for the existing Mango menu (not part of Rotary's core).
+#
+# This maps items from ~/.config/mango/menu.conf to Rotary pages. Each action
+# calls `menu.sh route '<code>'`; see README ("Mango 示例").
+#
+# Icons and labels are copied from menu.conf. The `sub:*` entries open their
+# existing picker scripts; `act:*` entries run the existing case actions.
+
+[general]
+window_size = 640
+timeout_ms = 3000
+position = "cursor"
+cursor_command = "mmsg get cursorpos"
+theme = "dark"
+
+[theme]
+background = "#100c1bc0"
+text = "#ebe1ffff"
+accent = "#434078ff"
+
+[[page]]
+id = "layout"
+label = "布局与窗口"
+icon = "🖥"
+
+  [[page.item]]
+  id = "monitor"
+  label = "显示器操作"
+  icon = "🖥"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'sub:monitor'"
+
+  [[page.item]]
+  id = "scenes"
+  label = "布局场景"
+  icon = "🎞"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'sub:scenes'"
+
+  [[page.item]]
+  id = "layout-picker"
+  label = "布局选择"
+  icon = "⧉"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'sub:layout'"
+
+  [[page.item]]
+  id = "jump"
+  label = "窗口跳转"
+  icon = "⛶"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'sub:jump'"
+
+  [[page.item]]
+  id = "resize"
+  label = "缩放模式"
+  icon = "⤢"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:resize'"
+
+[[page]]
+id = "system"
+label = "系统"
+icon = "⚙"
+
+  [[page.item]]
+  id = "theme"
+  label = "主题深/浅切换"
+  icon = "⟲"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:theme'"
+
+  [[page.item]]
+  id = "dnd"
+  label = "勿扰开/关"
+  icon = "🌙"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:dnd'"
+
+  [[page.item]]
+  id = "sleep"
+  label = "立即熄屏"
+  icon = "🌙"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:sleep'"
+
+  [[page.item]]
+  id = "color"
+  label = "取色器"
+  icon = "🎨"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:color'"
+
+  [[page.item]]
+  id = "update"
+  label = "系统更新"
+  icon = "⬆"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:update'"
+
+  [[page.item]]
+  id = "power"
+  label = "电源菜单"
+  icon = "⏻"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:power'"
+
+[[page]]
+id = "tools"
+label = "工具"
+icon = "🧰"
+
+  [[page.item]]
+  id = "shot"
+  label = "快速截图"
+  icon = "📸"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:shot'"
+
+  [[page.item]]
+  id = "record"
+  label = "录屏 MP4 开/关"
+  icon = "🎬"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:record'"
+
+  [[page.item]]
+  id = "calendar"
+  label = "日历"
+  icon = "📅"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:calendar'"
+
+  [[page.item]]
+  id = "timer"
+  label = "计时器"
+  icon = "⏱"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:timer'"
+
+  [[page.item]]
+  id = "gif"
+  label = "GIF 工坊"
+  icon = "🎬"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:gif'"
+
+  [[page.item]]
+  id = "winvm"
+  label = "Windows VM"
+  icon = "🪟"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:winvm'"
+
+  [[page.item]]
+  id = "justtalk"
+  label = "JustTalk 开/关"
+  icon = "🎙"
+  run = "bash ~/.config/mango/scripts/menu.sh route 'act:justtalk'"
+

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rotary</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="viewport">
+      <div id="stage">
+        <div id="wheel" class="wheel" aria-hidden="true">
+          <svg id="ring" class="ring" viewBox="0 0 640 640" aria-hidden="true"></svg>
+          <div id="labels" class="labels"></div>
+          <div id="center" class="center">
+            <div id="center-icon" class="center-icon"></div>
+            <div id="center-label" class="center-label"></div>
+            <div id="center-desc" class="center-desc"></div>
+            <div id="center-hint" class="center-hint"></div>
+          </div>
+          <div id="error-card" class="error-card">
+            <div class="error-kicker">ROTARY</div>
+            <div class="error-title">配置无法加载</div>
+            <div id="error-message" class="error-message"></div>
+            <div id="error-path" class="error-path"></div>
+            <button id="error-close" class="error-close" type="button">关闭 (Esc)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>
+
