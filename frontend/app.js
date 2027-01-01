@@ -298,25 +298,36 @@
     return base;
   }
 
-  function sectorPath(index, count, g) {
-    if (count === 1) return fullRingPath(g.rIn, g.rOut);
-    const span = 360 / count;
-    const half = (span - g.gap) / 2;
-    const mid = -90 + index * span;
-    const a0 = (mid - half) * DEG;
-    const a1 = (mid + half) * DEG;
+  function pageCenterDeg(index, count) {
+    return -90 + index * (360 / count);
+  }
+
+  function subFanSpan(pageCount, itemCount) {
+    if (!pageCount || !itemCount) return 0;
+    const parentSpan = 360 / pageCount;
+    return Math.min(220, Math.max(130, parentSpan * 1.4, itemCount * 26));
+  }
+
+  // A single annular wedge centered at midDeg and spanning spanDeg degrees.
+  // Used by both the page ring and the directional item fan.
+  function wedgePath(midDeg, spanDeg, g) {
+    const gap = Math.min(g.gap, Math.max(4, spanDeg * 0.28));
+    const half = (spanDeg - gap) / 2;
+    const a0 = (midDeg - half) * DEG;
+    const a1 = (midDeg + half) * DEG;
     const r0 = g.rIn + g.stroke / 2;
     const r1 = g.rOut - g.stroke / 2;
     const [x0, y0] = point(r1, a0);
     const [x1, y1] = point(r1, a1);
     const [x2, y2] = point(r0, a1);
     const [x3, y3] = point(r0, a0);
+    const large = spanDeg - gap > 180 ? 1 : 0;
     const f = (v) => v.toFixed(2);
     return (
       `M ${f(x0)} ${f(y0)} ` +
-      `A ${f(r1)} ${f(r1)} 0 0 1 ${f(x1)} ${f(y1)} ` +
+      `A ${f(r1)} ${f(r1)} 0 ${large} 1 ${f(x1)} ${f(y1)} ` +
       `L ${f(x2)} ${f(y2)} ` +
-      `A ${f(r0)} ${f(r0)} 0 0 0 ${f(x3)} ${f(y3)} Z`
+      `A ${f(r0)} ${f(r0)} 0 ${large} 0 ${f(x3)} ${f(y3)} Z`
     );
   }
 
@@ -349,21 +360,49 @@
       radius <= ITEM_HIT_MAX
     ) {
       const count = items().length;
-      if (!count) return null;
-      return { layer: "item", index: indexForAngle(angle, count) };
+      const pageCount = pages().length;
+      if (!count || !pageCount) return null;
+      const center = pageCenterDeg(pageHighlight, pageCount);
+      const span = subFanSpan(pageCount, count);
+      let diff = angle - center;
+      while (diff > 180) diff -= 360;
+      while (diff < -180) diff += 360;
+      // The outer menu only exists in the angular fan of the hovered page.
+      if (Math.abs(diff) > span / 2) return null;
+      const step = span / count;
+      const index = Math.max(
+        0,
+        Math.min(count - 1, Math.floor((diff + span / 2) / step))
+      );
+      return { layer: "item", index };
     }
     return null;
   }
 
   // ---------------------------------------------------------------- rendering
-  function drawRing(svgEl, labelsEl, list, baseGeom, highlightIndex) {
-    const count = list.length;
+  function makeLabel(item, index, active, x, y, labelWidth, fontSize) {
+    const el = document.createElement("div");
+    el.className = "sector-label" + (active ? " active" : "");
+    el.dataset.index = String(index);
+    el.style.left = `${x.toFixed(2)}px`;
+    el.style.top = `${y.toFixed(2)}px`;
+    el.style.width = `${labelWidth.toFixed(1)}px`;
+    el.style.fontSize = `${fontSize.toFixed(1)}px`;
+    el.innerHTML =
+      `<span class="label-icon">${escapeHtml(item.icon || "•")}</span>` +
+      `<span class="label-text">${escapeHtml(item.label || item.id || "")}</span>`;
+    return el;
+  }
+
+  function drawPageRing(pageList, highlightIndex) {
+    const count = pageList.length;
     if (!count) {
-      svgEl.innerHTML = "";
-      labelsEl.textContent = "";
+      pageSvg.innerHTML = "";
+      pageLabels.textContent = "";
       return;
     }
-    const g = geometryFor(baseGeom, count);
+    const g = geometryFor(PAGE_GEOM, count);
+    const span = 360 / count;
     let svg = "";
     if (count === 1) {
       svg =
@@ -373,33 +412,61 @@
       for (let i = 0; i < count; i += 1) {
         svg +=
           `<path class="sector${i === highlightIndex ? " active" : ""}" ` +
-          `d="${sectorPath(i, count, g)}" stroke-width="${g.stroke}" data-index="${i}" />`;
+          `d="${wedgePath(pageCenterDeg(i, count), span, g)}" ` +
+          `stroke-width="${g.stroke}" data-index="${i}" />`;
       }
     }
-    svgEl.innerHTML = svg;
+    pageSvg.innerHTML = svg;
 
-    labelsEl.textContent = "";
-    const span = 360 / count;
+    pageLabels.textContent = "";
     const radius = (g.rIn + g.rOut) / 2;
     const arc = (2 * Math.PI * radius) / count;
     const labelWidth =
       count <= 1 ? g.labelMax : Math.max(g.labelMin, Math.min(g.labelMax, arc * 0.8));
     const fontSize = Math.max(g.fontMin, Math.min(g.fontMax, labelWidth / 8.4));
     for (let i = 0; i < count; i += 1) {
-      const item = list[i] || {};
-      const angle = (-90 + i * span) * DEG;
+      const angle = pageCenterDeg(i, count) * DEG;
       const [x, y] = point(radius, angle);
-      const el = document.createElement("div");
-      el.className = "sector-label" + (i === highlightIndex ? " active" : "");
-      el.dataset.index = String(i);
-      el.style.left = `${x.toFixed(2)}px`;
-      el.style.top = `${y.toFixed(2)}px`;
-      el.style.width = `${labelWidth.toFixed(1)}px`;
-      el.style.fontSize = `${fontSize.toFixed(1)}px`;
-      el.innerHTML =
-        `<span class="label-icon">${escapeHtml(item.icon || "•")}</span>` +
-        `<span class="label-text">${escapeHtml(item.label || item.id || "")}</span>`;
-      labelsEl.appendChild(el);
+      pageLabels.appendChild(
+        makeLabel(pageList[i] || {}, i, i === highlightIndex, x, y, labelWidth, fontSize)
+      );
+    }
+  }
+
+  function drawSubFan(pageIndex, itemList, highlightIndex) {
+    const count = itemList.length;
+    const pageCount = pages().length;
+    if (!count || !pageCount || pageIndex < 0 || pageIndex >= pageCount) {
+      subSvg.innerHTML = "";
+      subLabels.textContent = "";
+      return;
+    }
+    const g = geometryFor(SUB_GEOM, count);
+    const center = pageCenterDeg(pageIndex, pageCount);
+    const fanSpan = subFanSpan(pageCount, count);
+    const itemSpan = fanSpan / count;
+    const firstMid = center - fanSpan / 2 + itemSpan / 2;
+    let svg = "";
+    for (let i = 0; i < count; i += 1) {
+      const mid = firstMid + i * itemSpan;
+      svg +=
+        `<path class="sector${i === highlightIndex ? " active" : ""}" ` +
+        `d="${wedgePath(mid, itemSpan, g)}" stroke-width="${g.stroke}" ` +
+        `data-index="${i}" />`;
+    }
+    subSvg.innerHTML = svg;
+
+    subLabels.textContent = "";
+    const radius = (g.rIn + g.rOut) / 2;
+    const arc = itemSpan * DEG * radius;
+    const labelWidth = Math.max(g.labelMin, Math.min(g.labelMax, arc * 0.82));
+    const fontSize = Math.max(g.fontMin, Math.min(g.fontMax, labelWidth / 8.4));
+    for (let i = 0; i < count; i += 1) {
+      const mid = firstMid + i * itemSpan;
+      const [x, y] = point(radius, mid * DEG);
+      subLabels.appendChild(
+        makeLabel(itemList[i] || {}, i, i === highlightIndex, x, y, labelWidth, fontSize)
+      );
     }
   }
 
@@ -440,7 +507,7 @@
       label = page.label || page.id || "";
       desc = page.description || "";
       hint = outerOpen
-        ? `${items().length} 项 · 滑入外环选择`
+        ? `${items().length} 项 · 滑入扇形选择`
         : `${pageList.length} 个分类 · 悬停展开`;
     }
 
@@ -505,14 +572,14 @@
       !wasOpen ||
       pageSvg.querySelectorAll(".sector").length !== pageList.length
     ) {
-      drawRing(pageSvg, pageLabels, pageList, PAGE_GEOM, pageHighlight);
+      drawPageRing(pageList, pageHighlight);
     }
     if (
       pageChanged ||
       !wasOpen ||
       subSvg.querySelectorAll(".sector").length !== items().length
     ) {
-      drawRing(subSvg, subLabels, items(), SUB_GEOM, subActiveIndex());
+      drawSubFan(pageHighlight, items(), subActiveIndex());
     }
 
     if (!wasOpen) {
@@ -831,8 +898,8 @@
         }
       }
       elementErrorClear();
-      drawRing(pageSvg, pageLabels, pageList, PAGE_GEOM, pageHighlight);
-      drawRing(subSvg, subLabels, items(), SUB_GEOM, subActiveIndex());
+      drawPageRing(pageList, pageHighlight);
+      drawSubFan(pageHighlight, items(), subActiveIndex());
       syncHighlights();
       renderCenter(false);
     } else {
